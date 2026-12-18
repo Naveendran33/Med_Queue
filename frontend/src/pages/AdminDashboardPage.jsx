@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { RefreshCw, Search } from 'lucide-react';
+import { Eye, EyeOff, RefreshCw, Search } from 'lucide-react';
 import {
   api,
   formatAppointmentStatus,
@@ -18,12 +18,26 @@ const STATUSES = ['AVAILABLE', 'ON_BREAK', 'IN_EMERGENCY', 'OFF_DUTY'];
 export function AdminDashboardPage() {
   const { user, logout } = useAuth();
   const [doctors, setDoctors] = useState([]);
+  const [receptionists, setReceptionists] = useState([]);
+  const [receptionistsLoading, setReceptionistsLoading] = useState(false);
   const [detailsMap, setDetailsMap] = useState({});
   const [loading, setLoading] = useState(true);
-  const [adminView, setAdminView] = useState('doctors'); // 'doctors' | 'audit'
+  const [adminView, setAdminView] = useState('doctors'); // 'doctors' | 'receptionists' | 'audit'
   const [auditLogs, setAuditLogs] = useState([]);
   const [auditLoading, setAuditLoading] = useState(false);
   const [auditFilterId, setAuditFilterId] = useState('');
+
+  // Focused Add Receptionist Modal
+  const [recOpen, setRecOpen] = useState(false);
+  const [recMode, setRecMode] = useState('promote'); // 'promote' | 'create'
+  const [recUserId, setRecUserId] = useState('');
+  const [recFullName, setRecFullName] = useState('');
+  const [recEmail, setRecEmail] = useState('');
+  const [recPhone, setRecPhone] = useState('');
+  const [recPassword, setRecPassword] = useState('');
+  const [showRecPassword, setShowRecPassword] = useState(false);
+  const [recError, setRecError] = useState('');
+  const [recSubmitting, setRecSubmitting] = useState(false);
 
   // Focused Add Doctor Modal (no more cramped left-column form!)
   const [addOpen, setAddOpen] = useState(false);
@@ -69,9 +83,22 @@ export function AdminDashboardPage() {
     }
   }, [showToast]);
 
+  const loadReceptionists = useCallback(async () => {
+    setReceptionistsLoading(true);
+    try {
+      const list = await api.getReceptionists();
+      setReceptionists(Array.isArray(list) ? list : []);
+    } catch (err) {
+      showToast(err.message, 'error');
+    } finally {
+      setReceptionistsLoading(false);
+    }
+  }, [showToast]);
+
   useEffect(() => {
     loadDoctors();
-  }, [loadDoctors]);
+    loadReceptionists();
+  }, [loadDoctors, loadReceptionists]);
 
   const loadAuditLogs = useCallback(
     async (apptId = '') => {
@@ -124,6 +151,39 @@ export function AdminDashboardPage() {
     }
   };
 
+  const handleSubmitReceptionist = async (e) => {
+    e.preventDefault();
+    setRecError('');
+    setRecSubmitting(true);
+    try {
+      if (recMode === 'promote') {
+        const promoted = await api.promoteToReceptionist(Number(recUserId));
+        showToast(`Promoted ${promoted.fullName} (#${promoted.id}) to Receptionist.`);
+        setRecUserId('');
+      } else {
+        const created = await api.createReceptionist({
+          fullName: recFullName.trim(),
+          email: recEmail.trim(),
+          phone: recPhone.trim(),
+          password: recPassword,
+        });
+        showToast(`Created Receptionist account for ${created.fullName} (#${created.id}).`);
+        setRecFullName('');
+        setRecEmail('');
+        setRecPhone('');
+        setRecPassword('');
+        setShowRecPassword(false);
+      }
+      setRecOpen(false);
+      await loadReceptionists();
+    } catch (err) {
+      setRecError(err.message);
+      showToast(err.message, 'error');
+    } finally {
+      setRecSubmitting(false);
+    }
+  };
+
   const handleStatusChange = async (doctorId, doctorName, status) => {
     try {
       await api.updateDoctorStatus(doctorId, status);
@@ -145,13 +205,22 @@ export function AdminDashboardPage() {
               Manage outpatient doctors, duty status, and appointment activity history.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => setAddOpen(true)}
-            className="px-5 py-2.5 rounded-full bg-[#1b4332] hover:bg-[#133124] text-[13px] font-semibold text-[#f8f7f4] transition-colors"
-          >
-            + Add Doctor
-          </button>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setRecOpen(true)}
+              className="px-5 py-2.5 rounded-full border border-[#1b4332] bg-white hover:bg-[#f3f1ec] text-[13px] font-semibold text-[#1b4332] transition-colors"
+            >
+              + Add Receptionist
+            </button>
+            <button
+              type="button"
+              onClick={() => setAddOpen(true)}
+              className="px-5 py-2.5 rounded-full bg-[#1b4332] hover:bg-[#133124] text-[13px] font-semibold text-[#f8f7f4] transition-colors"
+            >
+              + Add Doctor
+            </button>
+          </div>
         </div>
 
         {/* Clean Pill Switcher + Filter Controls */}
@@ -167,6 +236,17 @@ export function AdminDashboardPage() {
               }`}
             >
               Doctors Roster ({doctors.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setAdminView('receptionists')}
+              className={`px-4 py-2 rounded-full text-[13px] transition-colors ${
+                adminView === 'receptionists'
+                  ? 'bg-white text-[#141413] font-bold'
+                  : 'text-[#5c5a55] font-medium hover:text-[#141413]'
+              }`}
+            >
+              Receptionists ({receptionists.length})
             </button>
             <button
               type="button"
@@ -188,6 +268,14 @@ export function AdminDashboardPage() {
               className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#1b4332] hover:underline"
             >
               <RefreshCw className="w-3.5 h-3.5" /> Refresh Roster
+            </button>
+          ) : adminView === 'receptionists' ? (
+            <button
+              type="button"
+              onClick={loadReceptionists}
+              className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#1b4332] hover:underline"
+            >
+              <RefreshCw className="w-3.5 h-3.5" /> Refresh Receptionists
             </button>
           ) : (
             <form
@@ -243,7 +331,57 @@ export function AdminDashboardPage() {
         </div>
 
         {/* Full-Width Data Table */}
-        {adminView === 'audit' ? (
+        {adminView === 'receptionists' ? (
+          receptionistsLoading ? (
+            <div className="h-52 bg-white border border-[#e8e5df] rounded-[16px] animate-pulse" />
+          ) : receptionists.length === 0 ? (
+            <div className="bg-white border border-[#e8e5df] rounded-[16px] p-12 text-center flex flex-col items-center gap-2">
+              <p className="text-[16px] font-bold text-[#141413]">No receptionists assigned yet</p>
+              <p className="text-[13px] text-[#5c5a55]">
+                Click + Add Receptionist above to promote an existing patient account by ID or create a new front-desk login.
+              </p>
+            </div>
+          ) : (
+            <div className="bg-white border border-[#e8e5df] rounded-[16px] overflow-hidden">
+              <div className="queue-table-wrapper">
+                <table className="queue-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">USER #</th>
+                      <th scope="col">RECEPTIONIST</th>
+                      <th scope="col">EMAIL</th>
+                      <th scope="col">PHONE</th>
+                      <th scope="col">ROLE</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {receptionists.map((rec) => (
+                      <tr key={rec.id} className="bg-white hover:bg-[#faf9f6]">
+                        <th scope="row" className="font-mono font-bold text-[13px] text-[#141413] whitespace-nowrap">
+                          #{rec.id}
+                        </th>
+                        <td data-label="Receptionist" className="text-[14px] font-bold text-[#141413]">
+                          {rec.fullName}
+                        </td>
+                        <td data-label="Email" className="text-[13px] text-[#5c5a55]">
+                          {rec.email}
+                        </td>
+                        <td data-label="Phone" className="font-mono text-[13px] text-[#5c5a55]">
+                          {rec.phone || '—'}
+                        </td>
+                        <td data-label="Role">
+                          <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-[#e6f0eb] text-[#1b4332] text-[11px] font-bold">
+                            {rec.role}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )
+        ) : adminView === 'audit' ? (
           auditLoading ? (
             <div className="h-52 bg-white border border-[#e8e5df] rounded-[16px] animate-pulse" />
           ) : auditLogs.length === 0 ? (
@@ -548,6 +686,218 @@ export function AdminDashboardPage() {
               className="px-6 py-2.5 rounded-full bg-[#1b4332] hover:bg-[#133124] disabled:opacity-60 text-[13px] font-semibold text-[#f8f7f4]"
             >
               {submitting ? 'Creating...' : 'Create Doctor Profile'}
+            </button>
+          </div>
+        </form>
+      </ModalDialog>
+
+      {/* Focused Add Receptionist Modal */}
+      <ModalDialog
+        open={recOpen}
+        onClose={() => {
+          setRecOpen(false);
+          setRecError('');
+        }}
+        title="Add Receptionist"
+        subtitle="Promote an existing registered patient account by User ID or create a new front-desk login."
+      >
+        <form onSubmit={handleSubmitReceptionist} className="flex flex-col gap-3.5">
+          {recError && (
+            <div
+              role="alert"
+              className="rounded-[10px] border border-[#f5c2c7] bg-[#fdf2f2] px-3.5 py-2.5 text-[13px] font-medium text-[#9b1c1c]"
+            >
+              {recError}
+            </div>
+          )}
+          <fieldset className="flex flex-col gap-2">
+            <legend className="text-[12px] font-semibold text-[#5c5a55]">Onboarding method</legend>
+            <div className="grid grid-cols-2 gap-2">
+              <label
+                htmlFor="rec-mode-promote"
+                className={`flex items-center gap-2 px-3 py-2 rounded-[10px] border text-[13px] font-semibold cursor-pointer transition-colors ${
+                  recMode === 'promote'
+                    ? 'border-[#1b4332] bg-[#e6f0eb] text-[#1b4332]'
+                    : 'border-[#d4cfc5] bg-[#faf9f6] text-[#5c5a55]'
+                }`}
+              >
+                <input
+                  id="rec-mode-promote"
+                  type="radio"
+                  name="recMode"
+                  value="promote"
+                  checked={recMode === 'promote'}
+                  onChange={() => {
+                    setRecMode('promote');
+                    setRecError('');
+                  }}
+                  className="accent-[#1b4332]"
+                />
+                Promote by User ID
+              </label>
+              <label
+                htmlFor="rec-mode-create"
+                className={`flex items-center gap-2 px-3 py-2 rounded-[10px] border text-[13px] font-semibold cursor-pointer transition-colors ${
+                  recMode === 'create'
+                    ? 'border-[#1b4332] bg-[#e6f0eb] text-[#1b4332]'
+                    : 'border-[#d4cfc5] bg-[#faf9f6] text-[#5c5a55]'
+                }`}
+              >
+                <input
+                  id="rec-mode-create"
+                  type="radio"
+                  name="recMode"
+                  value="create"
+                  checked={recMode === 'create'}
+                  onChange={() => {
+                    setRecMode('create');
+                    setRecError('');
+                  }}
+                  className="accent-[#1b4332]"
+                />
+                Create New Account
+              </label>
+            </div>
+          </fieldset>
+
+          {recMode === 'promote' ? (
+            <div className="flex flex-col gap-1">
+              <label htmlFor="rec-userid" className="text-[12px] font-semibold text-[#5c5a55]">
+                Registered Patient User ID <span aria-hidden="true">*</span>
+              </label>
+              <input
+                id="rec-userid"
+                name="userId"
+                type="text"
+                inputMode="numeric"
+                pattern="[1-9][0-9]*"
+                required
+                placeholder="e.g. 5"
+                aria-describedby="rec-userid-help"
+                value={recUserId}
+                onChange={(e) => setRecUserId(e.target.value)}
+                className="h-[42px] rounded-[10px] border border-[#d4cfc5] bg-[#faf9f6] px-3 text-[14px]"
+              />
+              <span id="rec-userid-help" className="text-[12px] text-[#8c8982]">
+                Upgrades a registered PATIENT account to RECEPTIONIST without modifying doctors or admins.
+              </span>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="flex flex-col gap-1">
+                  <label htmlFor="rec-name" className="text-[12px] font-semibold text-[#5c5a55]">
+                    Full name <span aria-hidden="true">*</span>
+                  </label>
+                  <input
+                    id="rec-name"
+                    name="fullName"
+                    type="text"
+                    autoComplete="name"
+                    required
+                    placeholder="Priya Nair"
+                    value={recFullName}
+                    onChange={(e) => setRecFullName(e.target.value)}
+                    className="h-[42px] rounded-[10px] border border-[#d4cfc5] bg-[#faf9f6] px-3 text-[14px]"
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1">
+                  <label htmlFor="rec-phone" className="text-[12px] font-semibold text-[#5c5a55]">
+                    Phone number <span aria-hidden="true">*</span>
+                  </label>
+                  <input
+                    id="rec-phone"
+                    name="phone"
+                    type="tel"
+                    autoComplete="tel"
+                    maxLength={20}
+                    required
+                    placeholder="9876543210"
+                    value={recPhone}
+                    onChange={(e) => setRecPhone(e.target.value)}
+                    className="h-[42px] rounded-[10px] border border-[#d4cfc5] bg-[#faf9f6] px-3 text-[14px]"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <label htmlFor="rec-email" className="text-[12px] font-semibold text-[#5c5a55]">
+                  Email <span aria-hidden="true">*</span>
+                </label>
+                <input
+                  id="rec-email"
+                  name="email"
+                  type="email"
+                  autoComplete="email"
+                  autoCorrect="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  required
+                  placeholder="desk@clinic.com"
+                  value={recEmail}
+                  onChange={(e) => setRecEmail(e.target.value)}
+                  className="h-[42px] rounded-[10px] border border-[#d4cfc5] bg-[#faf9f6] px-3 text-[14px]"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <label htmlFor="rec-password" className="text-[12px] font-semibold text-[#5c5a55]">
+                  Password <span aria-hidden="true">*</span>
+                </label>
+                <div className="relative">
+                  <input
+                    id="rec-password"
+                    name="password"
+                    type={showRecPassword ? 'text' : 'password'}
+                    autoComplete="new-password"
+                    minLength={8}
+                    required
+                    aria-describedby="rec-password-help"
+                    value={recPassword}
+                    onChange={(e) => setRecPassword(e.target.value)}
+                    className="h-[42px] w-full rounded-[10px] border border-[#d4cfc5] bg-[#faf9f6] pl-3 pr-11 text-[14px]"
+                  />
+                  <button
+                    type="button"
+                    aria-pressed={showRecPassword}
+                    aria-label={showRecPassword ? 'Hide password' : 'Show password'}
+                    onClick={() => setShowRecPassword((prev) => !prev)}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-[8px] text-[#5c5a55] hover:text-[#141413]"
+                  >
+                    {showRecPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+                <span id="rec-password-help" className="text-[12px] text-[#8c8982]">
+                  At least 8 characters.
+                </span>
+              </div>
+            </div>
+          )}
+
+          <div className="flex justify-end gap-2.5 pt-2">
+            <button
+              type="button"
+              onClick={() => {
+                setRecOpen(false);
+                setRecError('');
+              }}
+              className="px-5 py-2.5 rounded-full border border-[#d4cfc5] text-[13px] font-semibold text-[#141413]"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={recSubmitting}
+              className="px-6 py-2.5 rounded-full bg-[#1b4332] hover:bg-[#133124] disabled:opacity-60 text-[13px] font-semibold text-[#f8f7f4]"
+            >
+              {recSubmitting
+                ? recMode === 'promote'
+                  ? 'Promoting...'
+                  : 'Creating...'
+                : recMode === 'promote'
+                  ? 'Promote to Receptionist'
+                  : 'Create Receptionist'}
             </button>
           </div>
         </form>

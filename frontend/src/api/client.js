@@ -160,11 +160,16 @@ export const api = {
   getMyNotifications: () => request('/api/notifications/my'),
   markNotificationRead: (id) => request(`/api/notifications/${id}/read`, { method: 'PATCH' }),
 
-  // 6. Audit Logs (Admin)
+  // 6. Audit Logs & Staff Management (Admin)
   getAuditLogs: (appointmentId) =>
     request('/api/audit-logs', {
       params: appointmentId ? { appointmentId } : undefined,
     }),
+  getReceptionists: () => request('/api/admin/receptionists'),
+  promoteToReceptionist: (userId) =>
+    request(`/api/admin/users/${userId}/receptionist`, { method: 'PATCH' }),
+  createReceptionist: (payload) =>
+    request('/api/admin/receptionists', { method: 'POST', body: payload }),
 
   // 7. Public Waiting Room Board (No Auth)
   getPublicWaitingBoard: () => request('/api/public/waiting-board', { auth: false }),

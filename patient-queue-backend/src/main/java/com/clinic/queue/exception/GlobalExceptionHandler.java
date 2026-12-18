@@ -80,11 +80,4 @@ public class GlobalExceptionHandler {
         return new ResponseEntity<>(new ErrorDetails("Invalid or malformed request body", HttpStatus.BAD_REQUEST.toString()), HttpStatus.BAD_REQUEST);
     }
 
-    
-
-
-
-
-
-
 }

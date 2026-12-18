@@ -9,6 +9,7 @@ import com.clinic.queue.dtos.LoginResponse;
 import com.clinic.queue.dtos.NotificationResponse;
 import com.clinic.queue.dtos.StatusAuditLogResponse;
 import com.clinic.queue.dtos.TokenQueueItem;
+import com.clinic.queue.dtos.UserResponse;
 import com.clinic.queue.entity.Appointment;
 import com.clinic.queue.entity.Doctor;
 import com.clinic.queue.entity.DoctorSchedule;
@@ -173,6 +174,17 @@ public class Mapper {
                 log.getChangedBy(),
                 log.getReason(),
                 log.getChangedAt()
+        );
+    }
+
+    /** Maps a User entity to a safe response DTO excluding password hashes. */
+    public static UserResponse toUserResponse(User user) {
+        return new UserResponse(
+                user.getId(),
+                user.getEmail(),
+                user.getFullName(),
+                user.getPhone(),
+                user.getRole()
         );
     }
 }
