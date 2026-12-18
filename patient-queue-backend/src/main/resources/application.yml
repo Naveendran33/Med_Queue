@@ -1,0 +1,28 @@
+spring:
+  application:
+    name: patient-queue-backend
+  datasource:
+    username: postgres
+    url: jdbc:postgresql://postgres:5432/med_click_db
+    password: admin123
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+  config:
+    import:
+      - optional:file:secret.env[.properties]
+server:
+  port: 8080
+
+app:
+  jwt:
+    secret: ${JWT_KEY}
+    expiration-ms: 86400000
+  admin:
+    email: ${ADMIN_EMAIL}
+    password: ${ADMIN_PASSWORD}
+    full-name: ${ADMIN_NAME}
+
+
+

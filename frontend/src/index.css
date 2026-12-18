@@ -1,0 +1,338 @@
+@import "tailwindcss";
+
+:root {
+  --bg-canvas: #faf9f6;
+  --bg-surface: #ffffff;
+  --bg-sand: #f3f1ec;
+  --bg-charcoal: #141413;
+  --bg-tv: #0e1110;
+  --bg-tv-card: #171b19;
+
+  --border-hairline: #e8e5df;
+  --border-strong: #d4cfc5;
+  --border-dark: #262c29;
+
+  --ink-primary: #141413;
+  --ink-secondary: #5c5a55;
+  --ink-muted: #8c8982;
+  --ink-inverse: #f8f7f4;
+
+  --accent-moss: #1b4332;
+  --accent-moss-hover: #133124;
+  --accent-moss-soft: #e8f0ec;
+
+  --semantic-emergency: #c92a2a;
+  --semantic-emergency-soft: #fdecec;
+  --semantic-warning: #b45309;
+  --semantic-warning-soft: #fef3e6;
+
+  --radius-card: 16px;
+  --radius-input: 10px;
+  --radius-pill: 999px;
+}
+
+@theme {
+  --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-canvas: #faf9f6;
+  --color-surface: #ffffff;
+  --color-sand: #f3f1ec;
+  --color-charcoal: #141413;
+  --color-tv: #0e1110;
+  --color-tv-card: #171b19;
+
+  --color-hairline: #e8e5df;
+  --color-hairline-strong: #d4cfc5;
+  --color-hairline-dark: #262c29;
+
+  --color-ink: #141413;
+  --color-ink-secondary: #5c5a55;
+  --color-ink-muted: #8c8982;
+  --color-ink-inverse: #f8f7f4;
+
+  --color-moss: #1b4332;
+  --color-moss-hover: #133124;
+  --color-moss-soft: #e8f0ec;
+
+  --color-emerg: #c92a2a;
+  --color-emerg-soft: #fdecec;
+  --color-warn: #b45309;
+  --color-warn-soft: #fef3e6;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--bg-canvas);
+  }
+
+  button,
+  [role="button"] {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent-moss);
+    outline-offset: 2px;
+  }
+
+  input,
+  select,
+  textarea {
+    font-family: inherit;
+    accent-color: var(--accent-moss);
+  }
+}
+
+/* Native <dialog> modal with calm Warm Swiss Clinical styling */
+dialog:modal {
+  overscroll-behavior: contain;
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--border-hairline);
+  border-radius: 16px;
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  max-width: min(560px, calc(100vw - 32px));
+  width: 100%;
+  box-shadow: 0 24px 56px -16px rgba(20, 20, 19, 0.22);
+}
+
+dialog::backdrop {
+  background: rgba(20, 20, 19, 0.48);
+  backdrop-filter: blur(2px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Branded custom <select> trigger + top-layer ::picker(select) dropdown (Modern Web Guidance) */
+.med-select,
+.med-select-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: var(--font-sans);
+  line-height: 1.35;
+  color: var(--ink-primary);
+  border: 1px solid var(--border-strong);
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.med-select {
+  min-height: 42px;
+  padding: 9px 14px;
+  border-radius: var(--radius-input);
+  background-color: var(--bg-canvas);
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+.med-select-pill {
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: var(--radius-pill);
+  background-color: var(--bg-surface);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.med-select:hover,
+.med-select-pill:hover {
+  border-color: var(--ink-muted);
+  background-color: var(--bg-surface);
+}
+
+.med-select:focus-visible,
+.med-select-pill:focus-visible {
+  border-color: var(--accent-moss);
+  background-color: var(--bg-surface);
+}
+
+.med-select:disabled,
+.med-select-pill:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@supports (appearance: base-select) {
+  .med-select,
+  .med-select::picker(select),
+  .med-select-pill,
+  .med-select-pill::picker(select) {
+    appearance: base-select;
+  }
+
+  .med-select::picker-icon,
+  .med-select-pill::picker-icon {
+    color: var(--ink-secondary);
+    width: 14px;
+    height: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 160ms ease;
+  }
+
+  .med-select:open::picker-icon,
+  .med-select-pill:open::picker-icon {
+    transform: rotate(180deg);
+  }
+
+  .med-select::picker(select),
+  .med-select-pill::picker(select) {
+    margin-block: 6px;
+    padding: 6px;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    border-radius: 12px;
+    box-shadow: 0 14px 36px -10px rgba(20, 20, 19, 0.16), 0 4px 12px -4px rgba(20, 20, 19, 0.06);
+    min-width: max(anchor-size(width), 170px);
+  }
+
+  .med-select option,
+  .med-select-pill option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.35;
+    color: var(--ink-primary);
+    cursor: pointer;
+    transition: background-color 120ms ease, color 120ms ease;
+  }
+
+  .med-select option + option,
+  .med-select-pill option + option {
+    margin-top: 2px;
+  }
+
+  .med-select option:hover,
+  .med-select-pill option:hover,
+  .med-select option:focus-visible,
+  .med-select-pill option:focus-visible {
+    background-color: var(--bg-sand);
+  }
+
+  .med-select option:checked,
+  .med-select-pill option:checked {
+    background-color: var(--accent-moss-soft);
+    color: var(--accent-moss);
+    font-weight: 600;
+  }
+
+  .med-select option::checkmark,
+  .med-select-pill option::checkmark {
+    color: var(--accent-moss);
+    font-size: 12px;
+    order: 1;
+    margin-left: auto;
+  }
+}
+
+@supports not (appearance: base-select) {
+  .med-select,
+  .med-select-pill {
+    appearance: none;
+    padding-right: 36px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235c5a55' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    background-size: 15px 15px;
+  }
+}
+
+/* Clean hairline data table with container-query mobile collapse */
+.queue-table-wrapper {
+  overflow-x: auto;
+  max-inline-size: 100%;
+  container-type: inline-size;
+}
+
+.queue-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.queue-table thead th {
+  background: var(--bg-sand);
+  text-align: left;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--ink-muted);
+  padding: 13px 20px;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.queue-table tbody td,
+.queue-table tbody th {
+  padding: 15px 20px;
+  vertical-align: middle;
+  text-align: left;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.queue-table tbody tr:last-child td,
+.queue-table tbody tr:last-child th {
+  border-bottom: 0;
+}
+
+@container (width < 680px) {
+  .queue-table,
+  .queue-table thead,
+  .queue-table tbody,
+  .queue-table tr,
+  .queue-table th,
+  .queue-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .queue-table thead {
+    display: none;
+  }
+
+  .queue-table tbody tr {
+    border-bottom: 1px solid var(--border-hairline);
+    padding: 8px 0;
+  }
+
+  .queue-table tbody th,
+  .queue-table tbody td {
+    border: 0;
+    padding: 6px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .queue-table tbody td::before {
+    content: attr(data-label);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--ink-muted);
+    text-transform: uppercase;
+  }
+}

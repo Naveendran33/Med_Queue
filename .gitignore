@@ -1,0 +1,23 @@
+# Environment & Secrets (NEVER commit)
+secret.env
+*.env
+.env
+.env.*
+!.env.example
+
+# IDE & OS
+.idea/
+.vscode/
+*.iml
+*.iws
+*.ipr
+.DS_Store
+Thumbs.db
+
+# Build artifacts & dependencies
+target/
+build/
+node_modules/
+dist/
+dist-ssr/
+*.log
